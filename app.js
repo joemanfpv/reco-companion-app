@@ -11,6 +11,10 @@ const KEY_HISTORY = 'reco-history';
 const KEY_TEAMS = 'reco-teams';
 /** Stoppages shorter than this are not cut (the desktop app decides; shown as a hint). */
 const MIN_CUT_SECS = 5;
+/** A pause this long may be a camera restart (half-time): remind about the tone. */
+const REMIND_AFTER_PAUSE_SECS = 5 * 60;
+/** Keep reminding this long after such a pause ends. */
+const REMIND_AFTER_RESUME_SECS = 3 * 60;
 const HISTORY_MAX = 20;
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -440,11 +444,12 @@ function render() {
     $('.t-label', el).textContent = game[side].name;
     $('.score', el).textContent = s[side];
   }
+  // What is happening now, and (smaller) what a tap does.
   const big = $('#big');
-  big.className = `big ${p === 'ready' ? 'start' : p === 'playing' ? 'pause' : 'resume'}`;
-  big.innerHTML = p === 'ready' ? 'START GAME<small>at kick-off / tip-off</small>'
-    : p === 'playing' ? 'PAUSE<small>play stopped</small>'
-      : 'RESUME<small>play restarted</small>';
+  big.className = `big ${p}`;
+  big.innerHTML = p === 'ready' ? 'NOT STARTED<small>tap at kick-off to start</small>'
+    : p === 'playing' ? 'PLAYING<small>tap to pause</small>'
+      : 'PAUSED<small>tap to resume</small>';
   const last = game.events.at(-1);
   $('#undo').disabled = !last;
   $('#undo').textContent = last ? `Undo ${describe(last, game).toLowerCase()}` : 'Undo';
@@ -459,9 +464,11 @@ function tick() {
   $('#clock').textContent = start ? fmtClock(Date.now() - start.ms) : '--:--';
   const status = $('#status');
   status.classList.toggle('paused', p === 'paused');
+  $('#reminder').hidden = !needsReminder();
   if (p === 'ready') {
     const tones = game.events.filter((e) => e.kind === 'tone').length;
-    status.textContent = tones ? `Synced (${tones} tone${tones > 1 ? 's' : ''})` : 'Play the sync tone first';
+    status.textContent = tones ? `Synced (${tones} tone${tones > 1 ? 's' : ''})`
+      : 'Start the cameras, then play the sync tone within a minute';
   } else if (p === 'playing') {
     status.textContent = 'Playing';
   } else {
@@ -470,6 +477,27 @@ function tick() {
   }
 }
 setInterval(tick, 500);
+
+/** After a long pause (maybe half-time), until a tone is played. */
+function needsReminder() {
+  const now = Date.now();
+  const long = REMIND_AFTER_PAUSE_SECS * 1000;
+  let from = null; // start of the current pause
+  let until = 0; // keep reminding until then after a long pause
+  for (const e of game.events) {
+    if (e.kind === 'pause') {
+      from = e.ms;
+    } else if (e.kind === 'resume') {
+      if (from !== null && e.ms - from >= long) until = e.ms + REMIND_AFTER_RESUME_SECS * 1000;
+      from = null;
+    } else if (e.kind === 'tone') {
+      from = null;
+      until = 0;
+    }
+  }
+  if (phase(game) === 'paused' && from !== null) return now - from >= long;
+  return now < until;
+}
 
 function renderEnded() {
   const s = scores(game);

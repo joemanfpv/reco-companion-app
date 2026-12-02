@@ -8,8 +8,10 @@ installs to the home screen ("Add to Home Screen").
 ## Using it
 
 1. Enter the sport and the team names, tap **Ready**.
-2. Start the cameras, hold the phone next to them and tap **Sync tone**.
-   Repeat each time the cameras restart (half-time, new battery).
+2. Start the cameras, then within a minute hold the phone next to them
+   and tap **Sync tone** (a short melody). Repeat each time the cameras
+   restart (half-time, new battery). If the phone was muted, **Undo** the
+   tone and play it again.
 3. **Start game** at kick-off / tip-off; **Pause** when play stops and
    **Resume** when it restarts.
 4. Score buttons as teams score. **−1** takes a point off the team's last
@@ -64,9 +66,12 @@ HTTPS host) for real use. When changing files, bump `VERSION` in `sw.js`.
 
 ## The sync tone
 
-Three rising chirps, 1500 → 4500 Hz, 0.3 s each, starting at 0, 0.4 and
-1.1 s, with 10 ms fades (`tone.js`; Reco's detector in
-`crates/reco-calibrate/src/sync_tone.rs` uses the same signal). Reco finds
-it in the left camera's sound, which ties the phone's clock to the video
-for that recording. A recording without a tone is placed by the camera's
-file times instead, and can be moved by hand.
+An eight-note melody of steady tones (G5 C6 E6 D6 G6 E6 A6 C7, 784 to
+2093 Hz) with soft starts and ends, about 1.9 s (`tone.js`; Reco's
+detector in `crates/reco-calibrate/src/sync_tone.rs` uses the same
+notes and timing). Reco listens for each note in a narrow band around its
+pitch, in the melody's rhythm, in the first two minutes of each recording
+of the left camera's sound (and, more strictly, in the rest of a recording
+where it found none). That ties the phone's clock to the video for that
+recording. A recording without a tone is placed by the camera's file times
+instead, and can be lined up by hand.

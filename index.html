@@ -46,7 +46,7 @@
       <details class="help">
         <summary>How it works</summary>
         <ol>
-          <li>Start the cameras, then hold the phone next to them and tap <b>Sync tone</b>. Do it again each time you restart the cameras (half-time).</li>
+          <li>Start the cameras, then <b>within a minute</b> hold the phone next to them and tap <b>Sync tone</b> (a short melody; turn the volume up). Do it again each time you restart the cameras (half-time). If the phone was muted, tap <b>Undo</b> and play it again.</li>
           <li>Tap <b>Start game</b> at kick-off or tip-off.</li>
           <li>Tap <b>Pause</b> when play stops and <b>Resume</b> when it restarts. Stoppages of 5&nbsp;s or more are cut.</li>
           <li>Tap the score buttons when a team scores; <b>&minus;1</b> fixes the last score instead of showing it go down.</li>
@@ -65,6 +65,7 @@
       <span id="status" class="status"></span>
       <button id="end-game" class="ghost">End game</button>
     </header>
+    <div id="reminder" class="reminder" hidden>Reminder: replay sync tone if cameras are restarted</div>
     <div class="board">
       <div class="team" data-team="home">
         <div class="t-label"></div>
@@ -82,7 +83,7 @@
       <button id="whistle" class="tool">Whistle</button>
       <button id="undo" class="tool">Undo</button>
     </div>
-    <button id="big" class="big start">Start game</button>
+    <button id="big" class="big ready">NOT STARTED<small>tap at kick-off to start</small></button>
   </section>
 
   <!-- Ended: share the log. -->

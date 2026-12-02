@@ -1,42 +1,45 @@
-// The sync tone: three rising chirps the camera's microphone records, so
-// the desktop app can find the moment it played in the video's sound and
-// line the game log up with the video. Keep in step with
-// crates/reco-calibrate/src/sync_tone.rs (same chirps, same timing).
+// The sync tone: a short melody the camera's microphone records, so the
+// desktop app can find the moment it played in the video's sound and line
+// the game log up with the video. Keep in step with
+// crates/reco-calibrate/src/sync_tone.rs (same notes, same timing).
 
-/** Chirps rise from F0 to F1 (Hz) - a band every phone speaker plays. */
-export const F0 = 1500;
-export const F1 = 4500;
-/** Length of each chirp, seconds. */
-export const CHIRP_SECS = 0.3;
-/** When each chirp starts, seconds (uneven, so no echo of the pattern lines up). */
-export const STARTS = [0.0, 0.4, 1.1];
-/** Fade in/out of each chirp, seconds (no clicks). */
-export const FADE_SECS = 0.01;
+/** The melody's notes, Hz (G5 C6 E6 D6 G6 E6 A6 C7). */
+export const NOTES = [784, 1047, 1319, 1175, 1568, 1319, 1760, 2093];
+/** When each note starts, seconds. */
+export const STARTS = [0, 0.16, 0.32, 0.56, 0.72, 0.96, 1.12, 1.36];
+/** How long each note lasts, seconds. */
+export const DURS = [0.15, 0.15, 0.22, 0.15, 0.22, 0.15, 0.22, 0.5];
+/** Soft start and end of each note, seconds. */
+export const ATTACK_SECS = 0.02;
+export const RELEASE_SECS = 0.06;
 
-/** The tone's samples at `rate` (Hz), peak 1. */
+/** The melody's samples at `rate` (Hz), peak 1. */
 export function toneSamples(rate) {
-  const total = Math.round((STARTS[STARTS.length - 1] + CHIRP_SECS) * rate);
-  const out = new Float32Array(total);
-  const n = Math.round(CHIRP_SECS * rate);
-  const fade = FADE_SECS * rate;
-  const sweep = (F1 - F0) / (2 * CHIRP_SECS);
-  for (const s of STARTS) {
-    const at = Math.round(s * rate);
+  const end = STARTS[STARTS.length - 1] + DURS[DURS.length - 1];
+  const out = new Float32Array(Math.round(end * rate) + 10);
+  NOTES.forEach((f, k) => {
+    const len = DURS[k];
+    const n = Math.round(len * rate);
+    const at = Math.round(STARTS[k] * rate);
     for (let i = 0; i < n; i++) {
       const t = i / rate;
-      const edge = Math.min(i, n - 1 - i);
-      const env = edge < fade ? 0.5 - 0.5 * Math.cos((Math.PI * edge) / fade) : 1;
-      out[at + i] = env * Math.sin(2 * Math.PI * (F0 * t + sweep * t * t));
+      const env = Math.min(1, t / ATTACK_SECS) * Math.min(1, (len - t) / RELEASE_SECS)
+        * (0.65 + 0.35 * Math.exp(-t / 0.25));
+      out[at + i] += env * Math.sin(2 * Math.PI * f * t);
     }
-  }
+  });
+  let peak = 1e-9;
+  for (const v of out) peak = Math.max(peak, Math.abs(v));
+  for (let i = 0; i < out.length; i++) out[i] /= peak;
   return out;
 }
 
 let ctx = null;
 
 /**
- * Play the tone now. Resolves to the phone-clock time (Unix ms) at which
- * the first chirp leaves the speaker, as close as the browser can tell.
+ * Play the melody now. Resolves to the phone-clock time (Unix ms) at
+ * which its first note leaves the speaker, as close as the browser can
+ * tell.
  */
 export async function playTone() {
   // iPhone: play even with the ring/silent switch on.
@@ -49,7 +52,7 @@ export async function playTone() {
   const src = ctx.createBufferSource();
   src.buffer = buf;
   const gain = ctx.createGain();
-  gain.gain.value = 0.95;
+  gain.gain.value = 0.9;
   src.connect(gain).connect(ctx.destination);
   const startAt = ctx.currentTime + 0.25;
   src.start(startAt);

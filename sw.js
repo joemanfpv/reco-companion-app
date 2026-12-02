@@ -2,7 +2,7 @@
 // signal. Bump VERSION when any file changes so phones pick up the update
 // (it takes effect the next time the app is opened).
 
-const VERSION = 'reco-log-1';
+const VERSION = 'reco-log-2';
 const FILES = [
   './',
   'index.html',
